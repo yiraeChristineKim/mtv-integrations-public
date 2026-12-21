@@ -36,6 +36,26 @@ func TestMergeCACert(t *testing.T) {
 		assert.Equal(t, clusterCA, got)
 	})
 
+	t.Run("empty source preserves existing valid bundle", func(t *testing.T) {
+		got := mergeCACert(bundle, nil)
+		assert.Equal(t, bundle, got)
+		got = mergeCACert(bundle, []byte{})
+		assert.Equal(t, bundle, got)
+	})
+
+	t.Run("empty source with opaque existing returns source", func(t *testing.T) {
+		assert.Empty(t, mergeCACert([]byte("opaque"), nil))
+	})
+
+	t.Run("empty source strips junk from dirty existing bundle", func(t *testing.T) {
+		dirty := append(concatPEM(customCA, clusterCA), []byte("3")...)
+		got := mergeCACert(dirty, nil)
+		_, clean := tlsCertsFromPEM(got)
+		assert.True(t, clean)
+		assert.True(t, caBundleHasCert(got, customCA))
+		assert.True(t, caBundleHasCert(got, clusterCA))
+	})
+
 	t.Run("opaque non-PEM is replaced with source", func(t *testing.T) {
 		assert.Equal(t, []byte("cert2"), mergeCACert([]byte("cert1"), []byte("cert2")))
 	})

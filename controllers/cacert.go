@@ -28,7 +28,16 @@ func mergeCACert(existing, source []byte) []byte {
 
 	existingCerts, existingClean := tlsCertsFromPEM(existing)
 	sourceCerts, _ := tlsCertsFromPEM(source)
-	if len(sourceCerts) == 0 || len(existingCerts) == 0 {
+	if len(sourceCerts) == 0 {
+		if len(existingCerts) > 0 {
+			if existingClean {
+				return existing
+			}
+			return encodeTLSCerts(existingCerts)
+		}
+		return source
+	}
+	if len(existingCerts) == 0 {
 		return source
 	}
 
